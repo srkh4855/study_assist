@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Assistant - Grounded in Your Docs Only</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+  <!-- Marked.js for markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-left">
+        <div class="brand-title-row">
+          <span class="brand-badge-box">
+            <svg class="brand-badge-icon" viewBox="0 0 24 24" fill="currentColor">
+              <rect width="18" height="18" x="3" y="3" rx="4" />
+            </svg>
+          </span>
+          <h1 class="brand-title">Study Assistant</h1>
+        </div>
+        <p class="brand-tagline">GROUNDED IN YOUR DOCS ONLY</p>
+      </div>
+
+      <div class="brand-right">
+        <button id="apiKeyBtn" class="api-key-badge-btn" title="Configure Gemini API Key">
+          <span class="status-dot" id="apiKeyStatusDot"></span>
+          <span id="apiKeyStatusText">Gemini API Key</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Document Ingestion & Management Area -->
+    <section class="docs-section">
+      <!-- Upload Drop Zone -->
+      <div id="dropzone" class="upload-dropzone">
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.pptx,.txt,.md" style="display: none;" />
+        <p class="dropzone-text">Drop PDF, PPTX or DOCX here, or click to browse</p>
+        <div id="uploadLoader" class="upload-loader hidden">
+          <div class="spinner"></div>
+          <span>Processing document chunks...</span>
+        </div>
+      </div>
+
+      <!-- Documents Header & List -->
+      <div class="docs-header-row">
+        <span class="docs-section-label">YOUR DOCUMENTS (<span id="docCount">0</span>)</span>
+      </div>
+
+      <div id="documentsList" class="documents-list">
+        <!-- Document cards rendered dynamically here -->
+      </div>
+
+      <!-- Scoping note -->
+      <p class="scoping-note">
+        No documents selected — Ask will search all of them. Select specific ones to scope quizzes and summaries.
+      </p>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="ask">
+        <span>Ask</span>
+      </button>
+      <button class="tab-btn" data-tab="quiz">
+        <span>Quiz</span>
+      </button>
+      <button class="tab-btn" data-tab="summary">
+        <span>Summary</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: ASK -->
+    <main id="tab-ask" class="tab-content active">
+      <div class="tab-header">
+        <h2 class="view-title">Ask your documents</h2>
+        <p class="view-subtitle">Answers are grounded only in what you've uploaded — no outside knowledge.</p>
+      </div>
+
+      <div class="input-action-row">
+        <input 
+          type="text" 
+          id="askInput" 
+          class="custom-input" 
+          placeholder="Ask a question about your notes" 
+          autocomplete="off"
+        />
+        <button id="askBtn" class="primary-btn">Ask</button>
+      </div>
+
+      <!-- Results / Chat Feed -->
+      <div id="askFeed" class="results-container">
+        <div class="empty-state-card" id="askEmptyState">
+          <p>Your questions and answers will appear here.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: QUIZ -->
+    <main id="tab-quiz" class="tab-content">
+      <div class="tab-header">
+        <h2 class="view-title">Generate a quiz</h2>
+        <p class="view-subtitle">Select one or more documents in the sidebar, then build a quiz from just that material.</p>
+      </div>
+
+      <div class="controls-row">
+        <div class="custom-select-wrapper">
+          <select id="quizNumSelect" class="custom-select">
+            <option value="3">3 questions</option>
+            <option value="5" selected>5 questions</option>
+            <option value="10">10 questions</option>
+            <option value="15">15 questions</option>
+            <option value="20">20 questions</option>
+          </select>
+        </div>
+
+        <div class="custom-select-wrapper">
+          <select id="quizTypeSelect" class="custom-select">
+            <option value="Mixed" selected>Mixed</option>
+            <option value="Multiple Choice">Multiple Choice</option>
+            <option value="True / False">True / False</option>
+            <option value="Short Answer">Short Answer</option>
+          </select>
+        </div>
+
+        <button id="generateQuizBtn" class="primary-btn">Generate quiz</button>
+      </div>
+
+      <!-- Quiz Content Area -->
+      <div id="quizContainer" class="results-container">
+        <div class="empty-state-card" id="quizEmptyState">
+          <p>Select at least one document in the sidebar to generate a quiz.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: SUMMARY -->
+    <main id="tab-summary" class="tab-content">
+      <div class="tab-header">
+        <h2 class="view-title">Summarize</h2>
+        <p class="view-subtitle">Select one or more documents in the sidebar to condense them.</p>
+      </div>
+
+      <div class="controls-row">
+        <div class="custom-select-wrapper">
+          <select id="summaryTypeSelect" class="custom-select">
+            <option value="Concise" selected>Concise</option>
+            <option value="Detailed">Detailed</option>
+            <option value="Key Takeaways">Key Takeaways</option>
+            <option value="Bullet Points">Bullet Points</option>
+          </select>
+        </div>
+
+        <button id="generateSummaryBtn" class="primary-btn">Generate summary</button>
+      </div>
+
+      <!-- Summary Content Area -->
+      <div id="summaryContainer" class="results-container">
+        <div class="empty-state-card" id="summaryEmptyState">
+          <p>Select at least one document in the sidebar to summarize.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- API Key Modal -->
+  <div id="apiKeyModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">Gemini API Settings</h3>
+        <button id="closeModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Enter your Google Gemini API key to enable document grounding, interactive quizzes, and instant summaries.
+        </p>
+        <div class="modal-input-group">
+          <label for="apiKeyInput" class="modal-label">Google Gemini API Key</label>
+          <input 
+            type="password" 
+            id="apiKeyInput" 
+            class="custom-input modal-input" 
+            placeholder="AIzaSy..." 
+          />
+        </div>
+        <div class="key-help-row">
+          <span>Get a key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a></span>
+        </div>
+        <div id="modalStatusMsg" class="status-msg hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveApiKeyBtn" class="primary-btn full-width">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
